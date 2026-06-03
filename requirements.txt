@@ -1,0 +1,9 @@
+# FDE-in-a-box runs on the Python standard library alone — nothing to install
+# to run the agent, the demo, the tests, or the eval. That is deliberate:
+# anyone can reproduce the results in seconds.
+#
+# Optional LLM planning backends are auto-detected if installed + an API key
+# is set (ANTHROPIC_API_KEY / OPENAI_API_KEY). Uncomment to enable:
+#
+# anthropic>=0.40
+# openai>=1.0

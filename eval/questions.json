@@ -1,0 +1,12 @@
+[
+  {"id": "q1",  "category": "aggregate",         "question": "How many customers do we have?",                       "gold_sql": "SELECT COUNT(*) FROM customers"},
+  {"id": "q2",  "category": "filter",            "question": "How many customers are in Germany?",                   "gold_sql": "SELECT COUNT(*) FROM customers WHERE country='DE'"},
+  {"id": "q3",  "category": "aggregate",         "question": "What is the total revenue from all orders?",           "gold_sql": "SELECT SUM(amount) FROM orders"},
+  {"id": "q4",  "category": "top-n",             "question": "Which product has the highest unit price?",            "gold_sql": "SELECT name FROM products ORDER BY unit_price DESC LIMIT 1"},
+  {"id": "q5",  "category": "entity-resolution", "question": "How many orders did Acme place?",                      "gold_sql": "SELECT COUNT(*) FROM orders WHERE customer_id IN (SELECT customer_id FROM customers WHERE name LIKE 'Acme%')"},
+  {"id": "q6",  "category": "join-group",        "question": "What is the total quantity sold per category?",        "gold_sql": "SELECT p.category, SUM(o.quantity) FROM orders o JOIN products p ON o.product_id=p.product_id GROUP BY p.category"},
+  {"id": "q7",  "category": "top-n-join",        "question": "List the top 3 customers by total order amount.",      "gold_sql": "SELECT c.name, SUM(o.amount) FROM customers c JOIN orders o ON c.customer_id=o.customer_id GROUP BY c.customer_id ORDER BY SUM(o.amount) DESC LIMIT 3"},
+  {"id": "q8",  "category": "filter",            "question": "How many products are in the Hardware category?",      "gold_sql": "SELECT COUNT(*) FROM products WHERE category='Hardware'"},
+  {"id": "q9",  "category": "aggregate",         "question": "What is the average order amount?",                    "gold_sql": "SELECT AVG(amount) FROM orders"},
+  {"id": "q10", "category": "filter",            "question": "How many customers signed up in 2024?",                "gold_sql": "SELECT COUNT(*) FROM customers WHERE signup_date LIKE '2024%'"}
+]
