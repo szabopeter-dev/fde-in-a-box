@@ -8,5 +8,10 @@
   {"id": "q7",  "category": "top-n-join",        "question": "List the top 3 customers by total order amount.",      "gold_sql": "SELECT c.name, SUM(o.amount) FROM customers c JOIN orders o ON c.customer_id=o.customer_id GROUP BY c.customer_id ORDER BY SUM(o.amount) DESC LIMIT 3"},
   {"id": "q8",  "category": "filter",            "question": "How many products are in the Hardware category?",      "gold_sql": "SELECT COUNT(*) FROM products WHERE category='Hardware'"},
   {"id": "q9",  "category": "aggregate",         "question": "What is the average order amount?",                    "gold_sql": "SELECT AVG(amount) FROM orders"},
-  {"id": "q10", "category": "filter",            "question": "How many customers signed up in 2024?",                "gold_sql": "SELECT COUNT(*) FROM customers WHERE signup_date LIKE '2024%'"}
+  {"id": "q10", "category": "filter",            "question": "How many customers signed up in 2024?",                "gold_sql": "SELECT COUNT(*) FROM customers WHERE signup_date LIKE '2024%'"},
+  {"id": "q11", "category": "multi-filter",      "question": "How many customers in Spain signed up in 2024?",       "gold_sql": "SELECT COUNT(*) FROM customers WHERE country='ES' AND signup_date LIKE '2024%'"},
+  {"id": "q12", "category": "date-filter",       "question": "How many orders were placed in June 2024?",            "gold_sql": "SELECT COUNT(*) FROM orders WHERE order_date LIKE '2024-06%'"},
+  {"id": "q13", "category": "join-group",        "question": "What is the average order amount per country?",        "gold_sql": "SELECT c.country, AVG(o.amount) FROM customers c JOIN orders o ON c.customer_id=o.customer_id GROUP BY c.country"},
+  {"id": "q14", "category": "top-n-join",        "question": "Which product generated the most revenue?",            "gold_sql": "SELECT p.name FROM products p JOIN orders o ON p.product_id=o.product_id GROUP BY p.product_id ORDER BY SUM(o.amount) DESC LIMIT 1"},
+  {"id": "q15", "category": "aggregate",         "question": "How many units have we sold in total?",                "gold_sql": "SELECT SUM(quantity) FROM orders"}
 ]

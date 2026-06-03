@@ -58,6 +58,23 @@ def _detect_top_n(q: str, default: int = 3) -> int:
     return default
 
 
+_MONTHS = {"january": "01", "february": "02", "march": "03", "april": "04",
+           "may": "05", "june": "06", "july": "07", "august": "08",
+           "september": "09", "october": "10", "november": "11", "december": "12"}
+
+
+def _detect_date_pattern(q: str) -> Optional[str]:
+    """SQL LIKE pattern for order_date from phrases like 'June 2024' -> '2024-06%'
+    or a bare year -> '2024%'."""
+    year = _detect_year(q)
+    month = next((mm for name, mm in _MONTHS.items() if name in q), None)
+    if month and year:
+        return f"{year}-{month}%"
+    if year:
+        return f"{year}%"
+    return None
+
+
 def _extract_customer_name(question: str, toolbox) -> Optional[List[str]]:
     """Find a customer the user named, via fuzzy resolution on capitalised tokens."""
     tokens = re.findall(r"[A-Z][A-Za-z&]+", question)
@@ -88,6 +105,7 @@ class LocalPlanner:
         country = _detect_country(q)
         category = _detect_category(q)
         year = _detect_year(q)
+        date_pat = _detect_date_pattern(q)
         counting = any(k in q for k in ["how many", "number of", "count"])
 
         # Specific, multi-clause shapes first; generic aggregates last, so that
@@ -105,6 +123,10 @@ class LocalPlanner:
                 return (f"SELECT {agg} FROM orders WHERE customer_id IN "
                         f"(SELECT customer_id FROM customers WHERE name IN ({in_list}))")
 
+        # A2. orders placed in a given month/year
+        if counting and "order" in q and date_pat:
+            return f"SELECT COUNT(*) FROM orders WHERE order_date LIKE '{date_pat}'"
+
         # B. top customers by spend (join + group + order + limit)
         if "top" in q and "customer" in q and any(
             w in q for w in ["amount", "revenue", "spend", "order"]
@@ -114,19 +136,33 @@ class LocalPlanner:
                     "FROM customers c JOIN orders o ON c.customer_id = o.customer_id "
                     f"GROUP BY c.customer_id ORDER BY total DESC LIMIT {n}")
 
+        # B2. average order amount per country (join + group)
+        if ("average" in q or "avg" in q) and any(
+            w in q for w in ["per country", "by country", "each country"]
+        ):
+            return ("SELECT c.country, ROUND(AVG(o.amount), 2) AS avg_amount "
+                    "FROM customers c JOIN orders o ON c.customer_id = o.customer_id "
+                    "GROUP BY c.country")
+
         # C. quantity per category (join + group by)
         if "quantity" in q and "categor" in q:
             return ("SELECT p.category, SUM(o.quantity) AS qty "
                     "FROM orders o JOIN products p ON o.product_id = p.product_id "
                     "GROUP BY p.category ORDER BY qty DESC")
 
-        # D. counting customers
+        # C2. total units sold (no category split)
+        if "unit" in q and ("sold" in q or "total" in q or counting):
+            return "SELECT SUM(quantity) FROM orders"
+
+        # D. counting customers (supports country AND year together)
         if counting and "customer" in q:
+            conds = []
             if country:
-                return f"SELECT COUNT(*) FROM customers WHERE country = '{country}'"
+                conds.append(f"country = '{country}'")
             if year:
-                return f"SELECT COUNT(*) FROM customers WHERE signup_date LIKE '{year}%'"
-            return "SELECT COUNT(*) FROM customers"
+                conds.append(f"signup_date LIKE '{year}%'")
+            where = (" WHERE " + " AND ".join(conds)) if conds else ""
+            return f"SELECT COUNT(*) FROM customers{where}"
 
         # E. counting products
         if counting and "product" in q:
@@ -134,13 +170,18 @@ class LocalPlanner:
                 return f"SELECT COUNT(*) FROM products WHERE category = '{category}'"
             return "SELECT COUNT(*) FROM products"
 
+        # F2. product that generated the most revenue (join + group)
+        if "product" in q and ("revenue" in q or "generated" in q or "most sales" in q):
+            return ("SELECT p.name FROM products p JOIN orders o ON p.product_id = o.product_id "
+                    "GROUP BY p.product_id ORDER BY SUM(o.amount) DESC LIMIT 1")
+
         # F. most expensive product
         if ("highest" in q or "most expensive" in q or "max" in q) and (
             "price" in q or "product" in q
         ):
             return "SELECT name FROM products ORDER BY unit_price DESC LIMIT 1"
 
-        # G. average order amount
+        # G. average order amount (overall)
         if ("average" in q or "avg" in q) and ("order" in q or "amount" in q):
             return "SELECT ROUND(AVG(amount), 2) FROM orders"
 

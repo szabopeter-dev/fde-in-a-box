@@ -82,10 +82,10 @@ make test                                     # unit + eval tests
 | | |
 |---|---|
 | Backend | `local-heuristic` |
-| Accuracy | **10/10 = 100%** |
+| Accuracy | **15/15 = 100%** |
 | Gate | 60% → **PASS** |
 
-Coverage: aggregate (3), filter (3), entity-resolution (1), join-group (1), top-n (2). The gate is what makes this CI-safe: a planner change that breaks retrieval **fails the build** instead of silently shipping.
+Coverage across 8 categories: aggregate, filter, multi-filter, date-filter, entity-resolution, join-group, top-n, top-n-join. The committed [`eval/RESULTS.md`](eval/RESULTS.md) is regenerated on every run. The gate is what makes this CI-safe: a planner change that breaks retrieval **fails the build** instead of silently shipping.
 
 ## Use a real LLM backend
 
